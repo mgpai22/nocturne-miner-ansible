@@ -1,0 +1,31 @@
+---
+- name: Fetch settings.json from nocturne miners
+  hosts: midnight_miners
+  become: true
+
+  tasks:
+    - name: Create settings directory locally
+      file:
+        path: ./settings
+        state: directory
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Check if settings.json exists
+      stat:
+        path: "{{ miner_dir }}/settings.json"
+      register: settings_file
+
+    - name: Fetch settings.json from each miner
+      fetch:
+        src: "{{ miner_dir }}/settings.json"
+        dest: "./settings/settings_{{ ansible_host }}.json"
+        flat: yes
+      when: settings_file.stat.exists
+
+    - name: Display message if settings.json not found
+      debug:
+        msg: "settings.json not found at {{ miner_dir }}/settings.json on {{ ansible_host }}"
+      when: not settings_file.stat.exists
+

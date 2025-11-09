@@ -1,0 +1,30 @@
+---
+- name: Fetch logs from nocturne miners
+  hosts: midnight_miners
+  become: true
+
+  tasks:
+    - name: Create logs directory locally
+      file:
+        path: ./logs
+        state: directory
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Export miner logs to temporary file
+      shell: journalctl -u nocturne-miner -n 1000 --no-pager --all | sed 's/\x1b\[[0-9;]*m//g' > /tmp/miner.log
+      args:
+        executable: /bin/bash
+
+    - name: Fetch miner logs from each server
+      fetch:
+        src: /tmp/miner.log
+        dest: "./logs/miner_{{ ansible_host }}.logs"
+        flat: yes
+
+    - name: Clean up temporary log file
+      file:
+        path: /tmp/miner.log
+        state: absent
+

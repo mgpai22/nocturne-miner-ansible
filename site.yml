@@ -1,0 +1,80 @@
+---
+- name: Deploy nocturne miner
+  hosts: midnight_miners
+  become: true
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Ensure curl is installed
+      apt:
+        name: curl
+        state: latest
+
+    - name: Ensure miner user exists
+      user:
+        name: "{{ miner_user }}"
+        shell: /bin/bash
+        create_home: yes
+        system: yes
+
+    - name: Create miner directory
+      file:
+        path: "{{ miner_dir }}"
+        state: directory
+        owner: "{{ miner_user }}"
+        group: "{{ miner_user }}"
+        mode: "0755"
+
+    - name: Install nocturne miner
+      become_user: "{{ miner_user }}"
+      shell: |
+        curl -fsSL {{ install_script_url }} | bash
+      args:
+        executable: /bin/bash
+        creates: /home/{{ miner_user }}/.local/bin/nocturne-miner
+
+    - name: Write systemd unit
+      copy:
+        dest: /etc/systemd/system/nocturne-miner.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Nocturne Miner
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=simple
+          User={{ miner_user }}
+          WorkingDirectory={{ miner_dir }}
+          Environment="HOME=/home/{{ miner_user }}"
+          Environment="PATH=/home/{{ miner_user }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          ExecStart=/home/{{ miner_user }}/.local/bin/nocturne-miner --no-menu --auto
+          Restart=always
+          RestartSec=5
+          # Optional: tighten resources a bit
+          NoNewPrivileges=true
+          ProtectSystem=full
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: true
+
+    - name: Enable & start service
+      systemd:
+        name: nocturne-miner
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart nocturne-miner
+      systemd:
+        name: nocturne-miner
+        state: restarted

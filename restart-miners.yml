@@ -1,0 +1,16 @@
+---
+- name: Restart nocturne miner services
+  hosts: midnight_miners
+  become: true
+
+  tasks:
+    - name: Stop nocturne-miner service
+      systemd:
+        name: nocturne-miner
+        state: stopped
+
+    - name: Start nocturne-miner service
+      systemd:
+        name: nocturne-miner
+        state: started
+
