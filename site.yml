@@ -53,7 +53,7 @@
           WorkingDirectory={{ miner_dir }}
           Environment="HOME=/home/{{ miner_user }}"
           Environment="PATH=/home/{{ miner_user }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-          ExecStart=/home/{{ miner_user }}/.local/bin/nocturne-miner --no-menu --auto
+          ExecStart=/home/{{ miner_user }}/.local/bin/nocturne-miner --no-menu --auto --optimal
           Restart=always
           RestartSec=5
           # Optional: tighten resources a bit
